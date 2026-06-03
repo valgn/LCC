@@ -204,3 +204,24 @@ cuadrados (x:xs) = x^2 : cuadrados xs
 masDe [] _ = []
 masDe (xs:xss) n = if length xs > n then xs : masDe xss n
                     else masDe xss n
+
+data AGTree a = Node a [AGTree a] deriving Show
+a :: AGTree Integer
+a = Node 1 [
+            Node 2 [Node 3 [Node 6 [], Node 10 []]], 
+            Node 4 [], 
+            Node 5 [Node 11 []]
+            ]
+
+alturaAGT :: AGTree a -> Int
+alturaAGT (Node _ []) = 1
+alturaAGT (Node _ hijos) = 1 + maximum(map alturaAGT hijos)
+
+maxAGT :: (Ord a) => AGTree a -> a
+maxAGT (Node v []) = v
+maxAGT (Node v hijos) = v `max` maximum (map maxAGT hijos)
+
+joini [] = []
+joini (xs:xss) = xs ++ joini xss
+
+singletoni x = [x]

@@ -165,3 +165,17 @@ podar = undefined
 
 
 
+data Treap p k = Em | N (Treap p k) p k (Treap p k)
+
+key :: Treap p k -> k
+key (N _ _ k _) = k
+
+isBSt :: Ord k => Treap p k -> Bool
+isBSt Em = True
+isBSt (N izq _ k Em) = if kizq > k then False else True
+                        where kizq = key(izq)
+isBSt (N Em _ k der) = if kder <= k then False else True
+                        where kder = key(der)
+isBSt (N izq _ k der)= if kizq < k && k <= kder then True else False
+                        where kder = key(der)
+                              kizq = key(izq)

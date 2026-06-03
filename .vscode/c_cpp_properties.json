@@ -4,6 +4,8 @@
             "name": "Linux",
 "includePath": [
     "${workspaceFolder}/**",
+    "/usr/lib/x86_64-linux-gnu/openmpi/include",
+    "/usr/lib/x86_64-linux-gnu/openmpi/include/openmpi",
     "/usr/include/tirpc"
 ],
             "defines": [],
