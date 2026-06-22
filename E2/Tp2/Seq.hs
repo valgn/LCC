@@ -1,3 +1,4 @@
+
 module Seq where
 
 class Seq s where

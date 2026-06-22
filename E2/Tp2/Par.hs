@@ -1,3 +1,4 @@
+
 {-
  Este módulo requiere la librería parallel. 
  
