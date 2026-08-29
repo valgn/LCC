@@ -1,5 +1,5 @@
 -module(temporizador).
--export[(wait/1) ,(cronometro/3), (cronometrar/9)].
+-export[(wait/1) ,(cronometro/3), (cronometrar/3)].
 
 
 wait(Milisegundos) -> 
