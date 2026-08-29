@@ -1,58 +1,81 @@
-import Data.IntMap (member)
+data Scapegoat a = E | N a Int (Scapegoat a) (Scapegoat a) deriving (Eq, Show)
 
-data Scapegoat a = E | N a Int (Scapegoat a)(Scapegoat a) deriving (Eq, Show)
-
--- A)
-size :: Scapegoat a -> Int
 size E = 0
-size (N _ t _ _) = t
+size (N a tam _ _) = tam
 
+a :: Scapegoat Int
+a = (N 10 9 
+        (N 7 5 
+            (N 5 3 
+                (N 3 1 
+                    (N 1 0 E E) 
+                    E
+                ) 
+                (N 6 0 E E))
+            (N 8 0 E E)
+        )
+        (N 15 2 
+            (N 12 0 E E)
+            (N 20 0 E E)
+        )
+    )
 
-isBSTAux :: Ord a => Scapegoat a -> Maybe a -> Maybe a -> Bool
 isBSTAux E _ _ = True
-isBSTAux (N a _ izq der) minv maxv = (check a minv maxv) && (isBSTAux izq minv (Just a)) && (isBSTAux izq (Just a) maxv)
-                                    where check n Nothing Nothing = True
-                                          check n (Just mnv) Nothing = n > mnv
-                                          check n Nothing (Just mxv) = n <= mxv
-                                          check n (Just mnv)(Just mxv) = n > mnv && n <= mxv
+isBSTAux t1@(N a tam izq der) minval maxval = (chequeo t1 minval maxval) && isBSTAux izq minval (Just a) && isBSTAux der (Just a) maxval
+                                            where 
+                                                chequeo (N a _ _ _) (Just min)(Just max) = min <= a && max > a
+                                                chequeo (N a _ _ _) Nothing Nothing = True
+                                                chequeo (N a _ _ _) (Just min) Nothing = min <= a
+                                                chequeo (N a _ _ _) Nothing (Just max) = max > a
 
 isBST :: Ord a => Scapegoat a -> Bool
 isBST arbol = isBSTAux arbol Nothing Nothing
 
-isScapegoatAux :: Ord a => Scapegoat a -> Maybe a -> Maybe a -> Bool
 isScapegoatAux E _ _ = True
-isScapegoatAux t1@(N a _ izq der) minv maxv = (check a minv maxv) && goat t1 &&
-                                           (isScapegoatAux izq minv (Just a)) &&
-                                           (isScapegoatAux izq (Just a) maxv)
-                                    where check n Nothing Nothing = True
-                                          check n (Just mnv) Nothing = n > mnv
-                                          check n Nothing (Just mxv) = n <= mxv
-                                          check n (Just mnv)(Just mxv) = n > mnv && n <= mxv
+isScapegoatAux t1@(N a tam izq der) minval maxval = (chequeo t1 minval maxval) && inv t1 && isBSTAux izq minval (Just a) && isBSTAux der (Just a) maxval
+                                            where 
+                                                chequeo (N a _ _ _) (Just min)(Just max) = min <= a && max > a
+                                                chequeo (N a _ _ _) Nothing Nothing = True
+                                                chequeo (N a _ _ _) (Just min) Nothing = min <= a
+                                                chequeo (N a _ _ _) Nothing (Just max) = max > a
 
-                                          goat (N _ tam izq der) = (fromIntegral tam)/fromIntegral(size izq) <= 2/3
-
-isScapegoat :: Ord a => Scapegoat a -> Bool
+                                                inv (N _ tam izq der) = fromIntegral (size izq) / fromIntegral tam <= 2/3  && fromIntegral (size der )/ (fromIntegral tam) <= 2/3
+                                                                      
 isScapegoat arbol = isScapegoatAux arbol Nothing Nothing
 
-member1 :: Ord a => a -> Scapegoat a -> Bool
-member1 _ E = False
-member1 k (N a _ izq der) | k < a = member1 k izq
-                          | k > a = member1 k der
-                          | otherwise = True
+member :: Ord a => a -> Scapegoat a -> Bool
+member _ E = False
+member val (N a _ izq der) | val < a = member val izq
+                           | val > a = member val der
+                           | otherwise = True
 
-tree2list :: Scapegoat a -> [a] -> [a]
-tree2list E acc = acc
-tree2list (N a s izq der) acc = tree2list izq (a : (tree2list der acc))
+aplanar :: Scapegoat a -> [a]
+aplanar E = []
+aplanar (N a _ izq der) = aplanar izq ++ [a] ++ aplanar der
 
-rebuildaux :: [a] -> Int -> Scapegoat a
-rebuildaux [] _ = E
-rebuildaux [a] tam = (N a tam E E)
-rebuildaux arbol tam = (N medio tam (rebuildaux primMitad (tam-1))(rebuildaux segMitad (tam-1)))
-                    where (medio, primMitad, segMitad) = (arbol !! (length arbol `div`2), 
-                                                         take (length arbol `div`2)arbol, 
-                                                         tail(drop (length arbol `div`2) arbol))
+rebuildAux :: [a] -> Scapegoat a
+rebuildAux [] = E
+rebuildAux [x] = (N x 1 E E)
+rebuildAux lista = (N medio (len - 1) (rebuildAux listizq) (rebuildAux listder))
+                where
+                    len = length lista
+                    half = len `div` 2
+                    (listizq, medio:listder) = splitAt half lista
 
-rebuild :: Scapegoat a -> Scapegoat a
-rebuild E = E
-rebuild arbol@(N _ tam _ _) = (rebuildaux lista tam)
-              where lista = tree2list arbol []
+
+
+rebuild arbol = rebuildAux (aplanar arbol)
+
+
+inv (N _ tam izq der) = fromIntegral (size izq) / fromIntegral tam <= 2/3  && fromIntegral (size der )/ (fromIntegral tam) <= 2/3  
+
+insert :: (Ord a) => a -> Scapegoat a -> Scapegoat a
+insert val E = (N val 0 E E)
+insert val t1@(N a tam izq der) | val < a = (N a tam izq_ins der) 
+                                | val > a = (N a tam izq der_ins)
+                                | val == a = t1 
+                            where 
+                                insertado_izq = (insert val izq)
+                                izq_ins = if inv insertado_izq then insertado_izq else rebuild insertado_izq
+                                insertado_der = (insert val der)
+                                der_ins = if inv insertado_der then insertado_der else rebuild insertado_der

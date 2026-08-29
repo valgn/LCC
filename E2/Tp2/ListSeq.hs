@@ -2,6 +2,8 @@ module ListSeq where
 import Seq
 import Par
 
+-- Para poder usarlo tenes que estar en el mismo directorio. (malisimo)
+
 
 instance Seq [] where
     emptyS = []
