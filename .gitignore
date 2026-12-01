@@ -1,0 +1,9 @@
+# Haskell / Stack
+.stack-work/
+dist-newstyle/
+*.hi
+*.o
+
+# Compilados de C
+*.exe
+*.out
