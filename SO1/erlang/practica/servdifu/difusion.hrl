@@ -1,3 +1,0 @@
--record(suscribirse, {pid}).
--record(mensaje, {pid, mensaje}).
--record(desuscribirse, {pid}).
