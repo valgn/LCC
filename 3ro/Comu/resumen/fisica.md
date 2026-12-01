@@ -21,7 +21,7 @@
   donde $B$ es el ancho de banda (Hz) y $M$ la cantidad de niveles/símbolos discretos. Para reconstruir una señal limitada a un ancho de banda $B$ se requieren al menos $2B$ **muestras por segundo**.
 - **Teorema de Shannon (canal con ruido térmico):**
   $$C_{\max} = B \log_2\left(1 + \frac{S}{N}\right) \quad [\text{bps}]$$
-  *Importante:* $S/N$ es la relación señal/ruido **lineal**. Si se da en decibeles: $\text{SNR}_{\text{dB}} = 10\log_{10}(S/N)$.
+  *Importante:* $S/N$ es la relación señal/ruido **lineal**. Si se da en decibeles: $$\text{SNR}_{\text{dB}} = 10\log_{10}(S/N)$$.
 - **Relación entre tasa de bits y tasa de símbolos:**
   $$\text{Tasa de bits (bps)} = \text{Tasa de símbolos (baudios)} \times \log_2(M)$$
 
