@@ -1,0 +1,14 @@
+def true  = suc 0
+def false = 0
+
+def isZero = \n:Nat. R true (\r:Nat. \x:Nat. false) n
+def and    = \p:Nat. \q:Nat. R false (\r:Nat. \x:Nat. q) p
+
+def pred  = \n:Nat. R 0 (\r:Nat. \x:Nat. x) n
+def resta = \n:Nat. \m:Nat. R n (\r:Nat. \x:Nat. pred r) m
+def equal = \n:Nat. \m:Nat. and (isZero (resta n m)) (isZero (resta m n))
+
+def remove = \x:Nat. \xs:List. RL nil (\y:Nat. \r:List. R (cons y r) (\rr:List. \z:Nat. r) (equal x y)) xs
+
+def aux = \x:Nat. \r:List. cons x (remove x r)
+def elimDups = \l:List. RL nil aux l
