@@ -123,34 +123,56 @@
 - **Por qué TCP necesita un timeout adaptativo (y no fijo):** En una interred, el tiempo de ida y vuelta (RTT) entre dos maquinas varía segun la ruta tomada.
 - **Ambigüedad de confirmación (*Acknowledgement Ambiguity*):** 
   - **En qué consiste:** Cuando un segmento expira y se retransmite, cuando llega un ACK, el emisor no sabe si ese ACK pertenece al segmento retransmitido o al original
+  - **Problema si se asocia siempre al envío original:** Ante pérdidas, el RTT estimado crece sin límite.
+  - **Problema si se asocia siempre a la retransmisión más reciente:** Ante un aumento brusco de retardo, el RTT estimado cae por debajo del real (a menos de la mitad), provocando retransmisiones innecesarias en cada envío.
 - **Algoritmo de Karn (3 reglas):**
   1. Se ignora los RTT de los segmentos retransmitidos
-  2. Multiplicar el timeout por dos
+  2. Aplicar **timer backoff** en cada retransmisión: $\text{Nuevo\_Timeout} = \beta \cdot \text{Viejo\_Timeout}$ (típicamente $\beta = 2$, backoff exponencial).
   3. Se conserva ese timeout hasta recibir un ACK de un segmento **NO** retransmitido.
-- **Estándar moderno de Timeout (Jacobson):** Calcula el timeout para una alta varianza en el retardo.
-  - $\text{DIFF} = \text{Muestra - Old\_RTT}$
-  - $\text{Smoothed\_RTT} = \text{Old\_RTT} + \delta \text{DIFF}$
-  - $\text{DEV} = \text{Old\_DEV} + \rho(|\text{DIFF|} - \text{OLD\_DEV})$
-  - $\text{Timeout} =$ $\text{Smoothed\_RTT} + \eta\text{DEV}$ con valor tipico $\eta=4$
+   - **Por qué Karn sin *timer backoff* falla:** Si el retardo real de la red aumenta por encima del timeout actual, cada segmento expirará y se retransmitirá; como Karn prohíbe actualizar el RTT con segmentos retransmitidos, el timeout nunca crecería y TCP quedaría atrapado en un **bucle infinito de retransmisiones**. El *backoff* rompe ese ciclo agrandando el timeout hasta que el ACK llegue antes de expirar.
+- **Estándar moderno de Timeout (Jacobson):** Estima tanto el RTT suavizado como su desviación media ($\text{DEV}$) para adaptarse a alta varianza en el retardo:
+  - $\text{DIFF} = \text{Muestra} - \text{Old\_RTT}$
+  - $\text{Smoothed\_RTT} = \text{Old\_RTT} + \delta \cdot \text{DIFF}$
+  - $\text{DEV} = \text{Old\_DEV} + \rho \cdot (|\text{DIFF}| - \text{Old\_DEV})$
+  - $\text{Timeout} = \text{Smoothed\_RTT} + \eta \cdot \text{DEV}$ (con valor típico $\eta = 4$).
 
 ---
 
 ## 9. Control de Congestión y Colas en Routers
 
 - **Colapso por congestión (*Congestion Collapse*):** Condicion donde la sobrecarga de los routers aumenta el retardo. Esto hace que los hosts disparen timeouts y retransmitan segmentos haciendo que la red se paralice.
+- **Ventana efectiva de envío (combina control de flujo y congestión):**
+  $$\text{Allowed-window} = \min(\text{receiver-advertisement},\; \text{congestion-window})$$
+- **Mecanismos de control de congestión en TCP:**
+  - **Disminución multiplicativa (*Multiplicative Decrease*):** Al detectar la pérdida de un segmento, TCP reduce `congestion-window` **a la mitad** para darle tiempo al router de vaciar su cola, y aplica *backoff* exponencial al temporizador de retransmisión de los segmentos restantes.
+  - **Arranque lento (*Slow-Start*):** Al iniciar una conexión o recuperarse de una congestión, fija `congestion-window = 1` y la incrementa en $+1$ segmento por cada ACK recibido. Aunque se llame "lento", su crecimiento es **exponencial**
+  - **Evitación de congestión (*Congestion Avoidance*):** Cuando `congestion-window` alcanza la mitad del tamaño que tenía antes de la congestión, pasa a crecimiento **aditivo**: incrementa la ventana en $+1$ segmento recién cuando se confirmaron todos los segmentos de la ventana actual ($+1$ por RTT).
 - **Gestión de colas en routers:**
   - **Tail-Drop:** Cuando la cola del router se llena se descartan todos los datagramas. Como el trafico está multiplexado, se descartan muchas conexiones TCP a la vez haciendo que todas entren en Slow-Start.
-
+- **RED (*Random Early Discard*):** Calcula el tamaño promedio ponderado de la cola y aplica 3 reglas:
+    1. Si $\text{avg} < T_{\min}$: encola el datagrama
+    2. Si $\text{avg} > T_{\max}$: descarta el datagrama
+    3. Si $T_{\min} \le \text{avg} \le T_{\max}$: descarta aleatoriamente con probabilidad $p$ creciente, frenando conexiones de a poco y evitando la sincronización global.
+    - **Por qué usa promedio ponderado:** Permite absorber ráfagas cortas sin descartar paquetes innecesariamente.
+    - **Por qué conviene medir la cola en octetos:** Hace que la probabilidad de descarte sea proporcional al tamaño del datagrama, protegiendo paquetes pequeños como ACKs y tráfico interactivo.
 ---
 
 ## 10. Establecimiento y Cierre de Conexiones
 
 - **Saludo de tres vías (*Three-Way Handshake*):**
-  1. $A \rightarrow B$: Se envia un SYN
-  2. $B \rightarrow A$: Envia un ACK y SYN
-  3. $A \rightarrow B$: Envia ACK
+  1. $A \rightarrow B$: Se envia un `SYN`
+  2. $B \rightarrow A$: Envia un `SYN + ACK`
+  3. $A \rightarrow B$: Envia `ACK`
   - **2 objetivos principales:** Se confirma que ambos extremos estan listos y se acuerda el numero de secuencia.
+- **Qué pasa si se pierde el `SYN + ACK` (pregunta de final):** $A$ no recibe confirmación por su primer segmento, expira su temporizador y retransmite el `SYN` original.
+- **Por qué los ISN deben ser aleatorios (caso del `FIN` rezagado):** Evita que segmentos duplicados o retrasados de una conexión anterior (por ejemplo, un `FIN` perdido que llega después de reabrir una nueva conexión entre los mismos hosts) sean aceptados como válidos y corten la nueva sesión, ya que el número de secuencia viejo no coincide con el acordado en la nueva conexión.
+- **Cierre elegante (saludo de 3 vías modificado / 4 mensajes):** Cuando $A$ termina de enviar, manda un `FIN`. $B$ responde un `ACK` de inmediato (para evitar que $A$ retransmita el `FIN`), pero espera a que su propia aplicación decida cerrar su mitad del flujo (cierre *half-duplex*) antes de enviar el segundo `FIN`; finalmente $A$ envía el último `ACK`.
 - **Cierre abrupto (bit `RST`):** El  bit RST activado aborta la conexion de forma inmediata.
+- **`MSL` y estado `TIMED_WAIT`:**
+  - **`MSL` (*Maximum Segment Lifetime*):** Tiempo máximo que un segmento viejo puede vagar por la interred.
+  - **2 razones para esperar $2\text{ MSL}$ en `TIMED_WAIT`:**
+    1. Descartar segmentos duplicados o rezagados de la conexión recién cerrada antes de reutilizar los mismos endpoints.
+    2. Poder reenviar el último `ACK` si se perdió y el otro extremo retransmite su `FIN` (evitando responder erróneamente con un `RST`).
 
 
 ---
@@ -159,11 +181,13 @@
 
 > **Silly Window Syndrome (SWS):** Situacion en la que  el receptor anuncia incrementos diminutos de ventana y el emisor transmite segmentos con pocos datos. Provocando degradacion por procesamiento de CPU.
 
-- **Heurística del lado receptor:** Cuando el buffer del receptor se llena, anuncia una ventana de tamaño 0 (Zero Window) hasta que la aplicación consuma datos.
+- **Heurística del lado receptor:** Tras anunciar una ventana de tamaño cero (*Zero Window*), el receptor **no** vuelve a anunciar apertura de ventana hasta que el espacio libre en su buffer alcance al menos $\min(50\%\text{ del buffer total},\; 1\text{ MSS})$.
+  - *Dos enfoques posibles mientras el espacio es insuficiente:* (1) enviar ACK por cada segmento sin anunciar incremento de ventana, o (2) **retrasar los ACKs** (recomendado por el estándar).
 - **Delayed Acknowledgements (ACKs retrasados):**
   - **Objetivo:** El receptor retrasa el envio de un ACK para combinar una confirmacion de datos y la actualizacion de la ventana en un solo segmento.
 - **Heurística del lado emisor — Algoritmo de Nagle:**
   - **Regla de funcionamiento:** Si hay datos previos enviados sin confirmar, el emisor los acumula en el buffer de salida y no envia otro segmento hasta que se llene un MSS completo o llegue un ACK de los datos sin confirmar.
+  - **Por qué es autorregulado (*self-clocking*):** No utiliza temporizadores fijos; usa la propia velocidad de llegada de los ACKs de la red para disparar automáticamente la transmisión de los datos acumulados.
 
 ---
 
@@ -171,10 +195,10 @@
 
 | Aspecto | UDP | TCP |
 | :--- | :--- | :--- |
-| **Tipo de servicio** | | |
-| **Unidad / Abstracción** | | |
-| **Tamaño de encabezado** | | |
-| **Checksum en IPv4** | | |
-| **Protocolo en pseudoencabezado** | | |
-| **Control de flujo / congestión** | | |
-| **Preserva límites de mensaje** | | |
+| **Tipo de servicio** | Sin conexión, no fiable (sin garantías de entrega ni orden). | Orientado a conexión (circuito virtual), fiable y en orden. |
+| **Unidad / Abstracción** | Datagrama / puerto individual. | Segmento / conexión identificada por 4-tupla de endpoints. |
+| **Tamaño de encabezado** | 8 bytes fijos (4 campos de 16 bits). | 20 bytes mínimos (variable hasta 60 bytes con `OPTIONS`, indicado por `HLEN`). |
+| **Checksum en IPv4** | Opcional (`0x0000` si no se calcula; `0xFFFF` si da 0). | Obligatorio. |
+| **Protocolo en pseudoencabezado** | `17` | `6` |
+| **Control de flujo / congestión** | No posee. | Sí (ventana deslizante con *Window Advertisement* + *Slow-Start* / *Congestion Avoidance*). |
+| **Preserva límites de mensaje** | Sí (cada datagrama es una unidad independiente). | No (flujo de bytes no estructurado). |
