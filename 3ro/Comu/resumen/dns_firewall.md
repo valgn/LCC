@@ -17,7 +17,7 @@
 | **Forward** | Desde la perspectiva del cliente es igual al DNS Cache. No hace consultas recursivas por si mismo, en cambio, envia todos los requerimientos a un resolvedor y cachea el resultado |
 | **Oculto (*Stealth / Hidden*)** | No aparece en ningun registro NS visible del dominio. Se utiliza cuando la organizacion no quiere que el resto mire a los hosts internos |
 | **Solo autoritativo** | Solo da respuestas autoritativas y no cachea |
-| **Split-Horizon** | Es usado para dar respuestas (Direcciones IP) |
+| **Split-Horizon** | Es usado para dar respuestas (Direcciones IP) diferentes según el origen/fuente de la consulta |
 
 - **Coexistencia en un mismo proceso (pregunta de final):**
   - ¿Pueden convivir maestro, esclavo y caché en un mismo proceso DNS?: Si pueden y esto se configura en nivel zona (named.conf) 
@@ -76,7 +76,8 @@
 - **Ejemplo concreto en archivo de zona (`db.empresa.com`):** Supongamos que el servidor DNS maestro es `ns1.empresa.com`.
 
 ```bind
-$TTL 86400$ORIGIN empresa.com.
+$TTL 86400
+$ORIGIN empresa.com.
 @   IN  SOA ns1 admin (
             2026120401  ; Serial
             3600        ; Refresh
