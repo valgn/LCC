@@ -29,6 +29,14 @@
   - Permiten la comunicacion de dispositivos en el rango de una persona.
 - **LAN (*Local Area Network*):**
   - Redes que operan dentro de un edificio. Pueden ser alambricas o inalambricas.
+  - **VLAN (LAN Virtual):**
+    - **Qué son:** Redes locales virtuales que dividen lógicamente una misma LAN física en múltiples redes independientes sin cambiar la infraestructura física.
+    - **Cómo se implementan:** Mediante un **switch configurable**, donde el administrador define qué puertos pertenecen a cada VLAN.
+    - **Para qué sirven:**
+      - **Segmentación lógica por áreas** independientemente de la ubicación física de los equipos.
+      - **Seguridad:** aísla el tráfico y los datos de cada sector.
+      - **Aislar la carga:** evita que un sector que genera mucho tráfico afecte el rendimiento de otros.
+      - **Contener tormentas de difusión (*broadcast storms*):** divide el dominio de broadcast para que, si una interfaz de red se avería y emite tramas de difusión sin parar, no sature toda la LAN física.
 - **MAN (*Metropolitan Area Network*):**
   - Abarca el area geografica de una ciudad.
 - **WAN (*Wide Area Network*):**
@@ -62,10 +70,11 @@
 ### 4.1 Modelo de Referencia OSI (ISO)
 
 - **Principios para la creación de las capas (ISO):**
-  1. Nivel diferente de abstraccion
-  2. Cada capa debe realizar una funcion bien definida
-  3. Se eligen limites entre capas para limitar el flujo de informacion entre ellas. 
-  4. El numero de capas debe ser lo bastante grandes para no juntar dos funciones diferentes y lo bastante pequeño para que la arquitectura no sea compleja
+  - **1.** Nivel diferente de abstraccion
+  - **2.** Cada capa debe realizar una funcion bien definida
+  - **3.** Se eligen limites entre capas para limitar el flujo de informacion entre ellas. 
+  - **4.** El numero de capas debe ser lo bastante grandes para no juntar dos funciones diferentes y lo bastante pequeño para que la arquitectura no sea compleja
+  - **5.** La función de cada capa debe elegirse pensando en la definición de protocolos estandarizados internacionalmente.
 
 - **Las 7 capas del modelo OSI** Fisica - Enlace de Datos - Red - Transporte - Sesion - Presentacion - Aplicacion
 
@@ -93,7 +102,10 @@
 
 ### 4.3 Comparación OSI vs. TCP/IP
 
-- **Capas de OSI que NO existen como independientes en TCP/IP:** Presentacion y Sesion  
-- **Cómo gestiona TCP/IP esas funciones:**
-- **Comparativas Generales**:
-    - La fortaleza de OSI reside en su marco conceptual y riguroso, mientras que la de TCP son sus protocolos.
+- **Capas de OSI que NO existen como independientes en TCP/IP:** Presentación y Sesión.
+- **Cómo gestiona TCP/IP esas funciones:** Las absorben directamente las propias **aplicaciones**.
+- **Similitudes:** Ambos se organizan en capas, utilizan conmutación de paquetes y tienen capas de Red y Transporte conceptualmente similares (aunque sus capas de Aplicación abarcan servicios distintos).
+- **Diferencias clave:**
+  - **Servicios, interfaces y protocolos:** OSI separa con claridad estos tres conceptos (el servicio define *qué* ofrece la capa hacia arriba, la interfaz *cómo* se accede y el protocolo *cómo* se comunican los pares); TCP/IP no establece una separación explícita entre ellos.
+  - **Orden de creación (modelo vs. protocolos):** El modelo OSI fue diseñado por la ISO **antes** de que existieran los protocolos para sus capas, por lo que no todos los protocolos encajan bien en él. En TCP/IP ocurrió al revés: primero existieron los **protocolos** y el modelo se definió **después** para describirlos (por eso sirve mal para modelar otras pilas de protocolos).
+  - **Fortaleza práctica:** La fortaleza de OSI reside en su marco conceptual general y riguroso, mientras que la de TCP/IP está en sus protocolos ampliamente utilizados.
