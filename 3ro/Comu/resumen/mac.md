@@ -38,7 +38,7 @@
 
 - **Mapa de bits:**  Cada periodo de contencion tiene N ranuras. Si una estación $j$ tiene una trama para enviar, se inserta un bit 1 en la ranura $j$. Se transmite en orden numerico. **Problema de escabilidad**: 1 bit por estacion, escala mal con miles de estaciones
 - **Paso de token (Token Passing / Token Ring):** Usa topología física en **anillo**. El *token* (testigo) es una trama especial que representa el permiso para transmitir; cuando una estación lo recibe, si tiene datos transmite (anexando sus datos o reemplazando el token) y si no, lo cede a la siguiente estación. Para evitar que una trama circule indefinidamente, la retira la estación emisora (al completar la vuelta) o la destinataria. **Problema de escalabilidad:** al crecer a miles de estaciones, el recorrido físico del token aumenta la sobrecarga y el retardo.
-  - **Por qué se prefiere sobre CSMA en aplicaciones de tiempo real:** Aunque CSMA pueda alcanzar alta eficiencia promedio (ej. ~95% del ancho de banda), sigue siendo probabilístico y sufre colisiones con esperas aleatorias sin garantía de retardo máximo. El paso de token **elimina las colisiones** y garantiza un **retardo máximo acotado y determinista** (cada estación sabe cuánto tarda como máximo en recibir el token), condición crítica en sistemas de tiempo real.**Problema de escabilidad**: 1 bit por estacion, escala mal con miles de estaciones
+  - **Por qué se prefiere sobre CSMA en aplicaciones de tiempo real:** Aunque CSMA pueda alcanzar alta eficiencia promedio (ej. ~95% del ancho de banda), sigue siendo probabilístico y sufre colisiones con esperas aleatorias sin garantía de retardo máximo. El paso de token **elimina las colisiones** y garantiza un **retardo máximo acotado y determinista** (cada estación sabe cuánto tarda como máximo en recibir el token), condición crítica en sistemas de tiempo real.
 - **Conteo descendente binario (Binary Countdown):**  Usa direcciones binarias combinadas con OR. Una estacion transmite su dirección como una cadena de bits, comenzando con el mas significativo. Cuando una estacion ve que en una posición de orden alto, su propio bit es 0 y el canal muestra un 1, esa estación se retira. Por lo tanto, las estaciones con direccion numerica mas alta tienen prioridad.
 
 ### C. Protocolos de contención limitada:
@@ -84,7 +84,7 @@
 
 ### C. Fast Ethernet y Gigabit Ethernet
 
-- **Fast Ethernet:** Mantiene formatos de Ethernet clasica pero reduce el tiempo de entrega. Utiliza par trenzado.
+- **Fast Ethernet:** Mantiene formatos de Ethernet clasica pero reduce el tiempo de ebit. Utiliza par trenzado.
 - **Gigabit Ethernet:**
   - Modo **full-dúplex** (normal): Se usa con un switch central conectado a otras computadoras. No se utiliza CSMA/CD 
   - Modo **half-dúplex**: Se utiliza con un hub, requiere CSMA/CD
