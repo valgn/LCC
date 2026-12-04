@@ -17,7 +17,7 @@
 
 ## 2. Cabecera IPv4
 
-- **Tamaño:** Mínimo `20` bytes *(sin opciones)* / Máximo `40` bytes *(con opciones)*.
+- **Tamaño:** Mínimo `20` bytes *(sin opciones)* / Máximo `60` bytes (*20 fijos + 40 bytes de opciones*).
 - **Campos que cambian en cada router:** El campo TTL se decrementa en uno en cada router que procesa el datagrama. El Checksum es recalculado en cada router.
 
 | Campo | Función / Detalles clave |
@@ -27,9 +27,9 @@
 | **`Identification`** | Se utiliza para identificar fragmentos de un datagrama original. |
 | **Flags (`DF` y `MF`)** | `DF`: Don't Fragment. Activo: Prohibe fragmentar el datagrama / `MF`: More fragments. Activo: Indica que hay mas fragmentos detrás   |
 | **`Fragment Offset`** | La posicion del fragmento con respecto al inicio de los datos. Todos los fragmentos excepto el ultimo deben tener un tamaño multiplo de 8 bytes |
-| **`TTL`** | Si llega a 0 se envia un ICMP Tipo 11 al emisor |
+| **`TTL`** | Evita que los paquetes queden circulando indefinidamente en la red ante bucles de ruteo, desperdiciando ancho de banda. Si llega a 0 se envia un ICMP Tipo 11 al emisor |
 | **`Protocol`** | Identifica el protocolo de capa superior que viaja en los datos |
-| **`Header Checksum`** | *(qué protege y por qué debe recalcularse en cada salto)* |
+| **`Header Checksum`** | Protege solo la cabecera (no los datos). Cada router debe recalcularlo porque el TTL cambia en cada salto. |
 
 ---
 
@@ -58,10 +58,11 @@
   - Clase C: 192.168.0.0/16
 - **Subnetting:** 
   - **Concepto:** Se basa en tomar prestados bits de la porcion de hosts para identificar subredes
-  - **Octetos clave (binario $\leftrightarrow$ decimal):** `11111111`, `11110000`, `11000000`, `10000000`.
-  - **Ejercicios de verificación rápida:**
-    - Hosts útiles en una `/26`: 
-    - Dirección de red de `192.168.10.130/26`: `192.168.10.128` 
+  - **¿Puede ser par una dirección de difusión? (Pregunta trampa):**
+  - **En IPv4: No.** La dirección de broadcast es siempre la última del bloque (todos los bits de host en `1`), por lo que su bit menos significativo siempre es `1` (número **impar**), incluso al aplicar *subnetting*.
+  - **En IPv6: Sí.** No existe broadcast; su función la cumplen **multicast** (y anycast), que no tienen restricción sobre el último bit (ej.: `FF02::2`, *all-routers* del enlace, es par).
+
+
 ---
 
 ## 4. Ruteo y Fragmentación en IPv4
@@ -69,12 +70,25 @@
 - **Entrega directa vs. Entrega indirecta:**
   - **Directa:** La entrega directa en el ruteo sucede cuando el emisor y el destino tienen el mismo NetID, se utiliza el protocolo ARP.
   - **Indirecta:** Cuando el destino está en otra red se entrega el datagrama a un router intermediario.    
+  - **Estructura de la tabla de ruteo (`<N, R>`):** Se almacenan pares `<Número de red, Router siguiente salto>` en vez de direcciones IP individuales para mantener tablas compactas, escalables y fáciles de actualizar.
+- **Algoritmo básico de encaminamiento (dado un destino `D`):**
+  1. Extraer la dirección de red de `D` aplicando la máscara correspondiente.
+  2. Si coincide con alguna red física directamente conectada $\rightarrow$ **entrega directa** (resolviendo MAC con ARP).
+  3. Si no, buscar una **ruta específica para el host `D`** $\rightarrow$ enviar al siguiente salto indicado.
+  4. Si no, buscar una **ruta para la red `N`**. **Regla de desempate (*Longest Prefix Match*):** si `D` coincide con varias filas de la tabla, se elige siempre la de **máscara más larga**.
+  5. Si no hay ruta para `N`, enviar a la **ruta por defecto** (*default gateway*).
+  6. Si tampoco existe ruta por defecto $\rightarrow$ el paquete se **descarta** y se informa al origen con **ICMP Host/Network Unreachable**.
 - **Fragmentación:**
   - **MTU típica de Ethernet:** `1500` bytes.
+  - **Regla de múltiplos de 8 bytes:** Aplica a **todos los fragmentos excepto el último**, porque el campo `Fragment Offset` mide el desplazamiento en unidades de 8 octetos.
   - **Dónde ocurre el reensamblado:** Los routers no se encargar de reensamblar el datagrama fragmentado, el que se encarga de eso es el host destino
   - **Regla de múltiplos de 8 bytes:** *(para qué fragmentos aplica)*
   - **Ejemplo práctico:** Datagrama de `4000` bytes (cabecera 20 B) sobre MTU `1500` $\rightarrow$ cantidad de fragmentos y tamaño de cada uno: Se dividen en 3 fragmentos: `1500` + `1500`+`1040`. Los dos primeros fragmentos llevan 1480 bytes de datos + 20 bytes de cabecera
 - **Path MTU Discovery en IPv4:** En el proceso de Path MTU Discovery si un router recibe un paquete mayor a su MTU pero con el bit DF (Don't Fragment activado) el router envia al emisor un ICMP "Fragmention Needed" especificando su MTU.
+- **MTU óptimo:**
+  - Muy pequeño $\rightarrow$ alto *overhead* de cabeceras (desperdicio de ancho de banda).
+  - Muy grande $\rightarrow$ un solo paquete ocupa demasiado el enlace, reduciendo concurrencia y generando congestión.
+  - **Óptimo:** el tamaño más grande posible tal que el datagrama recorra todo el camino origen–destino **sin requerir fragmentación**.
 
 ---
 
@@ -86,7 +100,7 @@
 
 | Tipo (y Código) | Nombre / Significado | Uso / Ejemplo |
 | :---: | :--- | :--- |
-| **Tipo 0 / Tipo 8** | Solicitud de eco y Respuesta de eco. resp.| *comando `ping`* |
+| **Tipo 0 / Tipo 8** |`Tipo 8` = Solicitud de eco (Echo Request) / `Tipo 0` = Respuesta de eco (Echo Reply).| *comando `ping`* |
 | **Tipo 3** | Destino Inaccecible | |
 | **Tipo 4** | Source Quench | Solicita al origen que disminuya la tasa de envio |
 | **Tipo 5** | Redirect | El router avisa al emisor que hay una ruta mas corta  |
@@ -94,6 +108,11 @@
 | **Tipo 13 / Tipo 14** | Timestamp Request / Timestamp Reply | Se utilizan para meidr el retardo entre dos hosts |
 
 - **Funcionamiento de `traceroute`:** Envia datagramas `UDP` con `TTL`creciente a puertos improbables. Cada router que agota el `TTL` responde con ICMP Tipo 11 y el destino final responde con ICMP Tipo 3.
+- **ICMP Redirect (Tipo 5) en detalle (muy tomado en final):**
+  - **Cómo funciona:** Cuando un router detecta que un host eligió una ruta subóptima, **igualmente reenvía el datagrama** a destino y le envía un `ICMP Redirect` al host para que actualice su tabla de ruteo. Permite que un host arranque conociendo solo un router por defecto.
+  - **Alcance:** Solo se envía **de router a host**, nunca entre routers.
+  - **Por qué solo sirve en el primer salto:** Si el router y el host origen están en redes distintas, el router no conoce qué routers de salida son vecinos locales del host, y la tabla del host solo puede apuntar a gateways de su propia red local.
+  - **Por qué no se usa en un enlace punto a punto:** Solo hay dos extremos y un único camino posible; no existen routers alternativos hacia los cuales redirigir.
 
 ### ARP
 - **Propósito:** Mapea dinamicamente direcciones IP a direcciones fisicas (MAC) dentro de la misma red local. 
@@ -101,6 +120,8 @@
 - **Tipo de transmisión:** `ARP Request` utiliza broadcast, la respuesta `ARP Reply` se envia en unicast
 - **Caché ARP:** Cada Host tiene una cache ARP y ahi se guarda el mapeo IP-MAC.
 - **Sin respuesta ARP:** Si no se obtuvo respuesta a la solicitud ARP la trama de enlace no se puede construir y el paquete se descarta.
+- **Cómo se obtiene la MAC en Ethernet para entrega directa:** Se verifica con la máscara que el destino está en la misma red $\rightarrow$ se consulta la caché ARP $\rightarrow$ si no figura, se envía un `ARP Request` en **broadcast** preguntando por la IP destino $\rightarrow$ el host dueño responde con `ARP Reply` en **unicast** indicando su MAC $\rightarrow$ se almacena en caché y se encapsula el datagrama en la trama Ethernet.
+- **¿Puede ARP funcionar con otros protocolos de capa 3 además de IP?** **Sí**, la cabecera ARP posee campos que parametrizan el tipo y tamaño de la dirección de red, por lo que basta con indicar otro protocolo y longitud de dirección. *(En IPv6 no se usa ARP porque fue reemplazado por Neighbor Discovery sobre ICMPv6).*
 
 ---
 
@@ -149,7 +170,7 @@
 
 ## 8. Direccionamiento IPv6
 
-- **Notación y reglas de compresión:** Se escriben 8 campos de 16 bits en hexadecimal separados por `:`, se omiten los ceros a izquierda y solo puede haber un bloque de ceros omitidos con `:`
+- **Notación y reglas de compresión:** Se escriben 8 campos de 16 bits en hexadecimal separados por `:`, se omiten los ceros a izquierda y solo puede haber un bloque de ceros omitidos con `::`
 - **Asignación:** Se le asignan direcciones IPv6 a interfaces. Asi, una interfaz puede tener multiples direcciones de distinto tipo.
 - **3 tipos de direcciones:** Unicast, Anycast y Multicast (No existe el broadcast, lo reemplaza el Multicast).
 - **Alcances (*Scopes*):** `Link-Local` es solo el enlace. ``Unique-Local`` es la organizacion y `Global` internet
@@ -185,10 +206,17 @@
   - **5 pasos de la autoconfiguración IPv6:**
     1. Se genera una link-local `FE80::/64 + IID`
     2. Se une a solicited-node y all-nodes
-    3. `DAD` verifica unidad
+    3. `DAD` verifica unicidad
     4. Envia `Router Solicitation` a all-routers
     5. Recibe `Router Advertisement` con prefijos y su forma global
   - **DAD (*Duplicate Address Detection*):** Verifica la unicidad de una direccion.
+- **Similitudes y diferencias: ARP (IPv4) vs. Neighbor Discovery (IPv6):**
+  - **Similitud:** Ambos resuelven la dirección física (MAC) de un nodo de la misma red local a partir de su dirección IP.
+  - **Diferencias:**
+    - **Difusión vs. Multicast:** ARP usa **broadcast** (todos los hosts de la LAN lo procesan); ND usa **multicast *solicited-node***, alcanzando selectivamente al nodo destino.
+    - **Integración:** ARP es un protocolo aparte en capa 2; ND opera sobre **ICMPv6** (capa 3) y unifica lo que en IPv4 hacían ARP, ICMP Router Discovery e ICMP Redirect.
+    - **Funciones adicionales:** ND detecta la inalcanzabilidad de vecinos y habilita la **autoconfiguración** stateless, funcionalidades ausentes en ARP.
+- **Nota de examen (host IPv6 recién conectado a una LAN hasta salir a Internet):** Se responde uniendo los **5 pasos de autoconfiguración** (`link-local` $\rightarrow$ suscripción a *all-nodes* y *solicited-node* $\rightarrow$ `DAD` vía `NS`/`NA` $\rightarrow$ `RS` a `FF02::2` (all routers) $\rightarrow$ recibe `RA` con prefijo global, gateway por defecto y MTU)
 
 ---
 
