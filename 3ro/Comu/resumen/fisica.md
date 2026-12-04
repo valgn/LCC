@@ -57,7 +57,7 @@
 - **Fibra óptica:** Inmune a interferencias electromagnéticas, muy baja atenuación y difícil de intervenir (segura frente al espionaje). Consta de fuente de luz (LED/láser), medio (fibra) y detector (fotodiodo): pulso de luz = `1`, ausencia = `0`. Puede ser **multimodo** (cortas distancias) o **monomodo** (largas distancias).
   - En redes interiores, aunque la fibra optica ofrece un ancho de banda y alcance superiores en LAN, el cable de par trenzado no blindado (UTP) es predominante en cableado horizontal por conveniencia economica y practica. 
 - **Medios magnéticos:** Tienen un **ancho de banda (tasa promedio) enorme**, pero una **latencia (retardo) pésima**.
-- ### Comparativa: Par Trenzado (UTP Cat 6) vs. Fibra Óptica
+### Comparativa: Par Trenzado (UTP Cat 6) vs. Fibra Óptica
 
 | Aspecto | Par Trenzado (UTP Cat 6) | Fibra Óptica |
 | :--- | :--- | :--- |
