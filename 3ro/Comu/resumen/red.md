@@ -82,7 +82,13 @@
   - **MTU típica de Ethernet:** `1500` bytes.
   - **Regla de múltiplos de 8 bytes:** Aplica a **todos los fragmentos excepto el último**, porque el campo `Fragment Offset` mide el desplazamiento en unidades de 8 octetos.
   - **Dónde ocurre el reensamblado:** Los routers no se encargar de reensamblar el datagrama fragmentado, el que se encarga de eso es el host destino
-  - **Regla de múltiplos de 8 bytes:** *(para qué fragmentos aplica)*
+- **Reensamblado en routers intermedios vs. solo en destino:**
+    - **En router intermedio (al salir de una red de MTU baja):**
+      - *Ventajas:* detecta antes la pérdida de un fragmento y aprovecha mejor la MTU más grande de las redes siguientes.
+      - *Desventajas:* exige memoria, CPU y buffers en los routers (más retardo y congestión) y **obliga a que todos los fragmentos pasen por el mismo router**, impidiendo el ruteo independiente por caminos distintos.
+    - **Solo en el destino (alternativa usada en la práctica):**
+      - *Ventajas:* los fragmentos pueden viajar por rutas independientes y los routers intermedios no mantienen estado ni reensamblan.
+      - *Desventajas:* fragmentos pequeños atraviesan redes posteriores de MTU mayor desaprovechando ancho de banda, y perder **un solo fragmento** invalida el datagrama completo.
   - **Ejemplo práctico:** Datagrama de `4000` bytes (cabecera 20 B) sobre MTU `1500` $\rightarrow$ cantidad de fragmentos y tamaño de cada uno: Se dividen en 3 fragmentos: `1500` + `1500`+`1040`. Los dos primeros fragmentos llevan 1480 bytes de datos + 20 bytes de cabecera
 - **Path MTU Discovery en IPv4:** En el proceso de Path MTU Discovery si un router recibe un paquete mayor a su MTU pero con el bit DF (Don't Fragment activado) el router envia al emisor un ICMP "Fragmention Needed" especificando su MTU.
 - **MTU óptimo:**
